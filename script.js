@@ -165,8 +165,14 @@ function renderShelf() {
     for(let i=0; i<rows; i++) {
         const row = document.createElement('div');
         row.className = 'shelf-row';
-        // 並び替え機能はDB連動の簡易化のため一時的に表示のみとする
-        new Sortable(row, { group: 'shared-shelves', animation: 150 }); 
+        new Sortable(row, { 
+            group: 'shared-shelves', 
+            animation: 150,
+            onEnd: async function (evt) {
+                // 並び替えが完了したときに、新しい順序をDBに保存
+                await saveBookOrder();
+            }
+        });
         bookshelfEl.appendChild(row);
         shelfRows.push(row);
     }
@@ -181,6 +187,54 @@ function renderShelf() {
             shelfRows[rowIndex].appendChild(bookEl);
         }
     });
+}
+
+// [追加] 並び順をサーバーに保存する処理
+async function saveBookOrder() {
+    const shelfRows = document.querySelectorAll('.shelf-row');
+    let newOrder = [];
+    let orderIndex = 0;
+
+    // 全ての棚の行を順番に回り、新しい順序リストを作成
+    shelfRows.forEach(row => {
+        Array.from(row.children).forEach(bookEl => {
+            const bookId = parseInt(bookEl.getAttribute('data-id'));
+            if (bookId) {
+                newOrder.push({ id: bookId, order_index: orderIndex });
+                orderIndex++;
+            }
+        });
+    });
+
+    if (newOrder.length === 0) return;
+
+    try {
+        const res = await fetch(`${API_URL}/books/reorder`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newOrder)
+        });
+        
+        if (res.ok) {
+            // DB更新成功後、books配列も新しい順序で更新（リスト表示にも反映させるため）
+            newOrder.forEach(item => {
+                const book = books.find(b => b.id === item.id);
+                if(book) {
+                    book.order_index = item.order_index;
+                }
+            });
+            // books配列を新しいorder_indexでソートし直す
+            books.sort((a, b) => a.order_index - b.order_index);
+            renderList(); // リスト表示も更新
+            console.log('Book order saved successfully.');
+        } else {
+            throw new Error('Failed to save book order');
+        }
+    } catch (e) {
+        console.error('Error saving book order:', e);
+        // エラー時は本棚を再描画して元に戻す（DBから再取得）
+        await fetchBooks(); 
+    }
 }
 
 function renderList() {

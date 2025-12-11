@@ -1,5 +1,5 @@
 // ローカル確認用
-// require('dotenv').config();
+require('dotenv').config();
 
 const express = require('express');
 const { Pool } = require('pg'); // PostgreSQL用ライブラリ
@@ -55,7 +55,7 @@ app.post('/api/register', async (req, res) => {
 // 3. データ取得
 app.get('/api/books/:userId', async (req, res) => {
     try {
-        const result = await pool.query('SELECT * FROM books WHERE userid = $1 ORDER BY readdate DESC', [req.params.userId]);
+        const result = await pool.query('SELECT * FROM books WHERE userid = $1 ORDER BY order_index ASC', [req.params.userId]);
         const books = result.rows.map(b => ({
             id: b.id, title: b.title, author: b.author,
             // 日付の処理
@@ -71,7 +71,7 @@ app.post('/api/books', async (req, res) => {
     const { userId, title, author, date, rating, comment, color } = req.body;
     try {
         await pool.query(
-            'INSERT INTO books (userid, title, author, readdate, rating, comment, color) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+            'INSERT INTO books (userid, title, author, readdate, rating, comment, color, order_index) VALUES ($1, $2, $3, $4, $5, $6, $7, 99999)',
             [userId, title, author, date, rating, comment, color]
         );
         res.json({ success: true });
@@ -114,30 +114,52 @@ app.delete('/api/users/:id', async (req, res) => {
     }
 });
 
+// 8. 並び替え (追加)
+// クライアントから送られたidと新しいorder_indexのペアをDBに保存
+app.put('/api/books/reorder', async (req, res) => {
+    const updates = req.body; // 例: [{id: 1, order_index: 0}, {id: 3, order_index: 1}, ...]
+    try {
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN'); // トランザクション開始
+            
+            for (const update of updates) {
+                // order_index を更新
+                await client.query(
+                    'UPDATE books SET order_index = $1 WHERE id = $2',
+                    [update.order_index, update.id]
+                );
+            }
+            
+            await client.query('COMMIT'); // トランザクション完了
+            res.json({ success: true });
+        } catch (e) {
+            await client.query('ROLLBACK'); // エラー時ロールバック
+            throw e;
+        } finally {
+            client.release();
+        }
+    } catch (err) { res.status(500).send(err.message); }
+});
+
 // テーブル作成用エンドポイント（デプロイ後、一度だけブラウザで /setup にアクセスして実行する）
 app.get('/setup', async (req, res) => {
     try {
+        // [修正] booksテーブルに order_index カラムを追加（存在しない場合のみ）
         await pool.query(`
-            CREATE TABLE IF NOT EXISTS users (
-                id SERIAL PRIMARY KEY,
-                username VARCHAR(50) NOT NULL UNIQUE,
-                password VARCHAR(100) NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS books (
-                id SERIAL PRIMARY KEY,
-                userid INT REFERENCES users(id),
-                title VARCHAR(200) NOT NULL,
-                author VARCHAR(100),
-                readdate DATE,
-                rating INT,
-                comment TEXT,
-                color VARCHAR(20),
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            );
+            -- 既存のテーブルに対して order_index カラムを追加する
+            ALTER TABLE books ADD COLUMN IF NOT EXISTS order_index INT DEFAULT 99999;
         `);
-        res.send('Database setup completed!');
-    } catch (err) { res.status(500).send(err.message); }
+
+        // 既存のデータがあれば、order_index に ID を設定して並び順を初期化
+        // 既に値が設定されているレコードには影響しません。
+        await pool.query('UPDATE books SET order_index = id WHERE order_index IS NULL OR order_index = 99999'); 
+
+        res.send('Database schema updated: order_index column added.');
+    } catch (err) { 
+        console.error("Setup Error:", err); // エラーログを追加
+        res.status(500).send(`Database setup failed: ${err.message}`); 
+    }
 });
 
 app.get('*', (req, res) => {
