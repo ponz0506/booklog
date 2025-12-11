@@ -95,6 +95,22 @@ app.delete('/api/books/:id', async (req, res) => {
     } catch (err) { res.status(500).send(err.message); }
 });
 
+// 7. ユーザー削除 (アカウント削除)
+app.delete('/api/users/:id', async (req, res) => {
+    const userId = req.params.id;
+    try {
+        // 重要: 外部キー制約があるため、先に「そのユーザーの本」を全て削除する
+        await pool.query('DELETE FROM books WHERE userid = $1', [userId]);
+        
+        // その後、ユーザー自身を削除する
+        await pool.query('DELETE FROM users WHERE id = $1', [userId]);
+        
+        res.json({ success: true });
+    } catch (err) { 
+        res.status(500).send(err.message); 
+    }
+});
+
 // テーブル作成用エンドポイント（デプロイ後、一度だけブラウザで /setup にアクセスして実行する）
 app.get('/setup', async (req, res) => {
     try {

@@ -343,3 +343,58 @@ function updateAchieveUI() {
         badgeGrid.appendChild(badgeEl);
     });
 }
+
+// --- User Profile & Account Deletion ---
+const userModal = document.getElementById('user-modal');
+const profileUsername = document.getElementById('display-username'); // ヘッダーの名前
+const userArea = document.querySelector('.user-area'); // ヘッダーのユーザーエリア全体
+
+// ヘッダーのユーザーエリア（アイコンと名前）をクリックしたらモーダルを開く
+// ※logoutボタンが反応しないように注意が必要ですが、今回はエリア全体に設定し、ログアウトボタンは別途動くようにします
+// (ただし、既存のlogoutボタンのイベントが優先されるよう、アイコン部分のみにイベントをつけるのが安全です)
+
+// アイコンとウェルカムメッセージ部分をクリック可能にする
+const userIconTrigger = document.querySelector('.user-icon');
+const welcomeMsgTrigger = document.querySelector('.welcome-msg');
+
+function openUserProfile() {
+    document.getElementById('profile-username').textContent = currentUser;
+    userModal.style.display = 'flex';
+}
+
+userIconTrigger.addEventListener('click', openUserProfile);
+welcomeMsgTrigger.addEventListener('click', openUserProfile);
+
+// プロフィールを閉じる
+document.getElementById('btn-close-profile').addEventListener('click', () => {
+    userModal.style.display = 'none';
+});
+
+// アカウント削除処理
+document.getElementById('btn-delete-account').addEventListener('click', async () => {
+    const confirmMsg = "本当にアカウントを削除しますか？\n\n登録した本などのデータはすべて完全に削除され、復元できません。";
+    
+    if (confirm(confirmMsg)) {
+        // 再確認（念のため）
+        if (!confirm('本当に削除してよろしいですか？')) return;
+
+        try {
+            const res = await fetch(`${API_URL}/users/${currentUserId}`, {
+                method: 'DELETE'
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                alert('アカウントを削除しました。ご利用ありがとうございました。');
+                // ログアウト処理と同様にセッションを消してリロード
+                sessionStorage.clear();
+                location.reload();
+            } else {
+                alert('削除に失敗しました。');
+            }
+        } catch (e) {
+            console.error(e);
+            alert('エラーが発生しました。');
+        }
+    }
+});
