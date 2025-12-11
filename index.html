@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookLog</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="script.js" defer></script>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <div class="login-logo">BookLog</div>
+            <div id="login-form">
+                <div class="error-msg" id="login-error"></div>
+                <div class="login-form-group"><label>ユーザー名</label><input type="text" id="login-username"></div>
+                <div class="login-form-group"><label>パスワード</label><input type="password" id="login-password"></div>
+                <button class="btn-login-main" id="btn-do-login">ログイン</button>
+                <div class="login-toggle-msg">アカウントをお持ちでないですか？ <br><span class="login-toggle-link" id="go-to-register">新規登録はこちら</span></div>
+            </div>
+            <div id="register-form" style="display:none;">
+                <div class="error-msg" id="register-error"></div>
+                <div class="login-form-group"><label>新しいユーザー名</label><input type="text" id="reg-username"></div>
+                <div class="login-form-group"><label>パスワード</label><input type="password" id="reg-password"></div>
+                <button class="btn-login-main" id="btn-do-register">登録してはじめる</button>
+                <div class="login-toggle-msg">既にアカウントをお持ちですか？ <br><span class="login-toggle-link" id="go-to-login">ログインはこちら</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-container">
+        <header>
+            <div class="logo">BookLog</div>
+            <div class="header-right">
+                <nav class="main-nav">
+                    <ul>
+                        <li>Index</li>
+                        <li id="nav-create">Create</li>
+                        <li id="nav-achieve">Achieve</li>
+                    </ul>
+                </nav>
+                <div class="user-area">
+                    <div class="welcome-msg">Hello <span id="display-username">xxxxx</span> !</div>
+                    <div class="user-icon">
+                        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </div>
+                    <div class="logout-btn" id="nav-logout">Logout</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content-wrapper">
+            <div class="shelf-section">
+                <div class="bookshelf" id="bookshelf"></div>
+            </div>
+            <div class="list-section">
+                <h2 class="section-title">読了本棚</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 35%;">タイトル</th>
+                            <th style="width: 25%;">著者</th>
+                            <th style="width: 20%;">読了日</th>
+                            <th style="width: 20%;">評価</th>
+                        </tr>
+                    </thead>
+                    <tbody id="book-list-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-modal-overlay" id="create-modal">
+        <div class="modal-form">
+            <h3>New Book</h3>
+            <div class="form-group"><label>タイトル</label><input type="text" id="input-title"></div>
+            <div class="form-group"><label>著者</label><input type="text" id="input-author"></div>
+            <div class="form-group"><label>読了日</label><input type="date" id="input-date"></div>
+            <div class="form-group"><label>評価</label>
+                <select id="input-rating">
+                    <option value="5">★★★★★</option>
+                    <option value="4">★★★★☆</option>
+                    <option value="3">★★★☆☆</option>
+                    <option value="2">★★☆☆☆</option>
+                    <option value="1">★☆☆☆☆</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>ひとこと（感想）</label>
+                <textarea id="input-comment" placeholder="今の気持ちを書きのこそう"></textarea>
+            </div>
+            <button class="btn-submit" id="btn-save">登録する</button>
+            <button class="btn-cancel" id="btn-cancel">キャンセル</button>
+        </div>
+    </div>
+
+    <div class="book-modal-overlay" id="detail-modal">
+        <div class="book-3d-wrapper" id="book-3d-wrapper">
+            <div class="book-cover-leaf closed" id="book-cover-leaf">
+                <div class="face-front" id="face-front">
+                    <div class="cover-deco"></div>
+                    <div class="cover-title" id="cover-title">Title</div>
+                    <div class="cover-author" id="cover-author">Author</div>
+                    <div class="cover-deco"></div>
+                </div>
+                <div class="face-back">
+                    <div class="detail-title" id="d-title"></div>
+                    <div class="detail-line"></div>
+                    <div class="detail-author" id="d-author"></div>
+                </div>
+            </div>
+            <div class="book-base-page">
+                <div id="view-mode" class="view-content">
+                    <div>
+                        <div class="detail-meta-group" style="margin-bottom:15px;">
+                            <div class="detail-label" style="font-size:0.9rem;color:#888;margin-bottom:5px;">読了日</div>
+                            <div class="detail-value" id="d-date"></div>
+                        </div>
+                        <div class="detail-meta-group">
+                            <div class="detail-label" style="font-size:0.9rem;color:#888;margin-bottom:5px;">評価</div>
+                            <div class="detail-stars" id="d-rating"></div>
+                        </div>
+                        
+                        <div class="comment-display-section">
+                            <div class="comment-label">ひとこと</div>
+                            <div class="comment-box" id="d-comment"></div>
+                        </div>
+                        
+                        <p style="font-size:0.9rem; color:#666; margin-top:15px; line-height:1.6;">
+                            この本は、あなたの本棚の大切な一冊として記録されています。
+                        </p>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn-action" id="btn-edit-mode">編集</button>
+                        <button class="btn-delete" id="btn-delete">廃棄</button>
+                        <button class="btn-close" id="btn-close">閉じる</button>
+                    </div>
+                </div>
+                
+                <div id="edit-mode" class="edit-content">
+                    <h3>登録内容の編集</h3>
+                    <div class="edit-scroll-area">
+                        <div class="form-group"><label>タイトル</label><input type="text" id="edit-title"></div>
+                        <div class="form-group"><label>著者</label><input type="text" id="edit-author"></div>
+                        <div class="form-group"><label>読了日</label><input type="date" id="edit-date"></div>
+                        <div class="form-group"><label>評価</label>
+                            <select id="edit-rating">
+                                <option value="5">★★★★★</option>
+                                <option value="4">★★★★☆</option>
+                                <option value="3">★★★☆☆</option>
+                                <option value="2">★★☆☆☆</option>
+                                <option value="1">★☆☆☆☆</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>ひとこと</label>
+                            <textarea id="edit-comment" placeholder="今の気持ちを書き記そう！"></textarea>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn-action" id="btn-save-edit">保存</button>
+                        <button class="btn-close" id="btn-cancel-edit">キャンセル</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="achieve-modal-overlay" id="achieve-modal">
+        <div class="achieve-modal-content">
+            <div class="achieve-header">
+                <h2>Achievement</h2>
+                <button class="btn-achieve-close" id="btn-achieve-close">×</button>
+            </div>
+            <div class="achieve-body">
+                <div class="level-card">
+                    <div class="level-info">
+                        <div class="level-label">User Level</div>
+                        <div class="level-val" id="level-val">1</div>
+                    </div>
+                    <div class="exp-container">
+                        <div class="exp-bar-bg">
+                            <div class="exp-bar-fill" id="exp-bar-fill"></div>
+                        </div>
+                        <div class="exp-text">EXP: <span id="exp-val">0</span></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="badge-section-title">コレクション (Badge Collection)</div>
+                    <div class="badge-grid" id="badge-grid">
+                        </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
