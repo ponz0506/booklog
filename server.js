@@ -1,3 +1,6 @@
+// ローカル確認用
+// require('dotenv').config();
+
 const express = require('express');
 const { Pool } = require('pg'); // PostgreSQL用ライブラリ
 const cors = require('cors');
